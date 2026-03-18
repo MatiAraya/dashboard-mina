@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Minera</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:      #0D1117;
+  --bg2:     #161B22;
+  --border:  rgba(255,255,255,0.08);
+  --text:    #E6EDF3;
+  --muted:   #7D8590;
+  --accent:  #E8A020;
+  --green:   #3FB68C;
+  --red:     #E05252;
+  --blue:    #4A9EFF;
+  --fhead:   'Syne', sans-serif;
+  --fmono:   'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--fmono); font-size: 13px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 56px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2); position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  font-family: var(--fhead); font-weight: 700; font-size: 17px;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+.topbar-meta { display: flex; align-items: center; gap: 20px; color: var(--muted); font-size: 11px; }
+.status { display: flex; align-items: center; gap: 6px; }
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+.status-dot.error { background: var(--red); animation: none; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.main { padding: 28px; max-width: 1400px; margin: 0 auto; }
+.page-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.page-title { font-family: var(--fhead); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.page-sub { color: var(--muted); font-size: 11px; margin-top: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+.refresh-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); padding: 7px 14px; border-radius: 6px;
+  cursor: pointer; font-family: var(--fmono); font-size: 11px; transition: all 0.2s;
+}
+.refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.error-msg {
+  background: rgba(224,82,82,0.1); border: 1px solid rgba(224,82,82,0.3);
+  border-radius: 8px; padding: 16px 20px; color: var(--red);
+  font-size: 12px; margin-bottom: 20px;
+}
+
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px; margin-bottom: 20px;
+}
+.kpi {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 20px; position: relative; overflow: hidden;
+}
+.kpi::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--kc, var(--accent)); opacity: 0.7;
+}
+.kpi-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+.kpi-value { font-family: var(--fhead); font-size: 28px; font-weight: 700; line-height: 1; }
+.kpi-unit { font-family: var(--fmono); font-size: 11px; color: var(--muted); margin-left: 4px; }
+.kpi-delta { font-size: 10px; margin-top: 8px; }
+.up   { color: var(--green); }
+.down { color: var(--red); }
+.neu  { color: var(--muted); }
+
+.charts-row {
+  display: grid; grid-template-columns: 2fr 1fr;
+  gap: 12px; margin-bottom: 20px;
+}
+.bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .bottom-row { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px 22px;
+}
+.card-title {
+  font-family: var(--fhead); font-size: 11px; font-weight: 600;
+  color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;
+}
+
+.eq-row { margin-bottom: 14px; }
+.eq-row:last-child { margin-bottom: 0; }
+.eq-top { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 11px; }
+.bar-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.bar-fill  { height: 100%; border-radius: 2px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 10px; color: var(--muted); text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); letter-spacing: 0.06em; text-transform: uppercase; }
+td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12px; }
+tr:last-child td { border-bottom: none; }
+
+.badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+.bok  { background: rgba(63,182,140,0.15); color: var(--green); }
+.bwarn{ background: rgba(232,160,32,0.15);  color: var(--accent); }
+.bbad { background: rgba(224,82,82,0.15);   color: var(--red); }
+
+.spinner-wrap { display:flex; align-items:center; justify-content:center; height:80px; gap:8px; color:var(--muted); font-size:12px; }
+.spinner { width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="logo-dot"></div>MINERA DASHBOARD</div>
+  <div style="display:flex;align-items:center;gap:4px;">
+    <a href="/" style="padding:6px 14px;border-radius:6px;font-size:12px;color:var(--text);text-decoration:none;border:1px solid var(--border);background:var(--bg3);font-family:var(--fmono);">Dashboard</a>
+    <a href="/turnos.html" style="padding:6px 14px;border-radius:6px;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid transparent;font-family:var(--fmono);transition:all 0.2s;">Turnos</a>
+  </div>
+  <div class="topbar-meta">
+    <div class="status"><div class="status-dot" id="sdot"></div><span id="stext">Conectando...</span></div>
+    <div id="supdate">—</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Control de Producción</div>
+      <div class="page-sub" id="periodo">Cargando datos...</div>
+    </div>
+    <button class="refresh-btn" onclick="loadData()">↻ Actualizar</button>
+  </div>
+
+  <div id="error-box"></div>
+
+  <div class="kpi-grid" id="kpis">
+    <div class="spinner-wrap"><div class="spinner"></div> Cargando...</div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Extracción diaria — toneladas</div>
+      <div style="position:relative;height:220px;"><canvas id="cDiario"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Disponibilidad equipos</div>
+      <div id="equipos"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <div class="card">
+      <div class="card-title">Avance por nivel — metros (mes)</div>
+      <div style="position:relative;height:220px;"><canvas id="cNiveles"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Últimos 7 días</div>
+      <div id="tabla"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;">
+    <div class="card">
+      <div class="card-title">Detalle por pozo de concentrado</div>
+      <div id="pozos-tabla"><div class="spinner-wrap"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwfTx4w4UQh-6s3LpUlnZa1ezeoAxiW66WQw7_EBPzSuXCPlC6uJstN6rmsihNkUguy/exec';
+
+let META = {
+  tnDia: 160, tnConcMes: 280, rec: 88,
+  niv: { 'Nivel 8': 20, 'Nivel 9': 25, 'Nivel 10': 30, 'Nivel 11': 40 }
+};
+let chD = null, chN = null;
+
+async function fetchSheet(sheet) {
+  const r = await fetch(API + '?sheet=' + encodeURIComponent(sheet));
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d.rows || [];
+}
+
+function pDate(v) {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
+}
+
+function fDate(v) {
+  const d = pDate(v);
+  return d ? d.getDate() + '/' + (d.getMonth()+1) : '?';
+}
+
+function g(r, k) { return +r[k] || 0; }
+
+function parseConfig(rows) {
+  rows.forEach(r => {
+    const p = String(r['Parámetro'] || '').trim();
+    const v = r['Valor'];
+    if (!p || v === null || v === '') return;
+    if (p.includes('Tn extraídas'))   META.tnDia = +v;
+    if (p.includes('Tn concentrado')) META.tnConcMes = +v;
+    if (p.includes('recuperación'))   META.rec = +v;
+    if (p.includes('Nivel 8'))        META.niv['Nivel 8']  = +v;
+    if (p.includes('Nivel 9'))        META.niv['Nivel 9']  = +v;
+    if (p.includes('Nivel 10'))       META.niv['Nivel 10'] = +v;
+    if (p.includes('Nivel 11'))       META.niv['Nivel 11'] = +v;
+  });
+}
+
+async function loadData() {
+  document.getElementById('stext').textContent = 'Actualizando...';
+  document.getElementById('sdot').className = 'status-dot';
+  document.getElementById('error-box').innerHTML = '';
+
+  try {
+    const [rD, rC, rT, rP] = await Promise.all([
+      fetchSheet('1. Reporte Diario'),
+      fetchSheet('2. Configuración'),
+      fetchSheet('3. Avance Topógrafo'),
+      fetchSheet('4. Pozos PRIVADO'),
+    ]);
+
+    parseConfig(rC);
+
+    const hoy = new Date();
+    const mes = hoy.getMonth(), anio = hoy.getFullYear();
+
+    const datos = rD.filter(r => {
+      const d = pDate(r['Fecha']);
+      return d && d.getMonth() === mes && d.getFullYear() === anio;
+    }).sort((a,b) => pDate(a['Fecha']) - pDate(b['Fecha']));
+
+    renderKPIs(datos);
+    renderChart(datos);
+    renderEquipos(datos);
+    renderNiveles(rT, mes, anio);
+    renderTabla(datos);
+    renderPozos(rP);
+
+    const now = new Date();
+    document.getElementById('supdate').textContent =
+      'Actualizado ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+    document.getElementById('stext').textContent = 'En línea';
+    document.getElementById('sdot').className = 'status-dot';
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('error-box').innerHTML =
+      '<div class="error-msg">Error: ' + err.message + '</div>';
+    document.getElementById('stext').textContent = 'Error';
+    document.getElementById('sdot').className = 'status-dot error';
+  }
+}
+
+function renderKPIs(rows) {
+  if (!rows.length) {
+    document.getElementById('kpis').innerHTML =
+      '<div style="color:var(--muted);font-size:12px;">Sin datos para este mes.</div>';
+    document.getElementById('periodo').textContent = 'Sin datos';
+    return;
+  }
+
+  const tnE  = rows.reduce((s,r) => s + g(r,'Tn Extraídas\nMina'), 0);
+  const tnP  = rows.reduce((s,r) => s + g(r,'Tn Procesadas\nPlanta'), 0);
+  const trP  = rows.reduce((s,r) => s + g(r,'Tiros\nPerforados'), 0);
+  const trQ  = rows.reduce((s,r) => s + g(r,'Tiros\nQuemados'), 0);
+  const sc   = rows.reduce((s,r) => s + g(r,'Disp. Scoop\n(%)'), 0) / rows.length;
+  const du   = rows.reduce((s,r) => s + g(r,'Disp. Dumper\n(%)'), 0) / rows.length;
+  const pct  = META.tnDia > 0 ? ((tnE / (META.tnDia * 31)) * 100).toFixed(1) : 0;
+  const efic = trP > 0 ? ((trQ / trP) * 100).toFixed(1) : 0;
+
+  const kpis = [
+    { l:'Tn extraídas (mes)',   v: tnE.toLocaleString('es-CL',{maximumFractionDigits:0}), u:'tn', d: pct+'% de meta', t: +pct>=90?'up':'down', c:'var(--accent)' },
+    { l:'Tn procesadas (mes)',  v: tnP.toLocaleString('es-CL',{maximumFractionDigits:0}), u:'tn', d: 'Meta: '+(META.tnDia*31).toLocaleString('es-CL')+' tn', t:'neu', c:'var(--blue)' },
+    { l:'Tiros perforados',     v: trP.toLocaleString('es-CL'), u:'', d:'Quemados: '+trQ.toLocaleString('es-CL'), t:'neu', c:'var(--green)' },
+    { l:'Eficiencia tiros',     v: efic, u:'%', d:'Quemados / Perforados', t: +efic>=80?'up':'down', c:'var(--green)' },
+    { l:'Disp. Scoop (prom.)',  v: sc.toFixed(1), u:'%', d: sc>=85?'Normal':'Bajo rendimiento', t: sc>=85?'up':'down', c: sc>=85?'var(--green)':'var(--red)' },
+    { l:'Disp. Dumper (prom.)', v: du.toFixed(1), u:'%', d: du>=85?'Normal':'Bajo rendimiento', t: du>=85?'up':'down', c: du>=85?'var(--green)':'var(--red)' },
+  ];
+
+  document.getElementById('kpis').innerHTML = kpis.map(k =>
+    '<div class="kpi" style="--kc:'+k.c+'">' +
+      '<div class="kpi-label">'+k.l+'</div>' +
+      '<div class="kpi-value">'+k.v+'<span class="kpi-unit">'+k.u+'</span></div>' +
+      '<div class="kpi-delta '+k.t+'">'+(k.t==='up'?'▲':k.t==='down'?'▼':'—')+' '+k.d+'</div>' +
+    '</div>'
+  ).join('');
+
+  const mLabel = new Date().toLocaleString('es-CL', {month:'long', year:'numeric'});
+  document.getElementById('periodo').textContent =
+    mLabel.charAt(0).toUpperCase() + mLabel.slice(1) + ' · ' + rows.length + ' días registrados';
+}
+
+function renderChart(rows) {
+  const labels = rows.map(r => fDate(r['Fecha']));
+  const data   = rows.map(r => g(r,'Tn Extraídas\nMina'));
+  const colors = data.map(v => v >= META.tnDia ? '#3FB68C' : '#E05252');
+
+  if (chD) chD.destroy();
+  chD = new Chart(document.getElementById('cDiario'), {
+    data: {
+      labels,
+      datasets: [
+        { type:'bar', data, backgroundColor: colors, borderRadius: 3, order: 2 },
+        { type:'line', data: Array(labels.length).fill(META.tnDia),
+          borderColor:'rgba(232,160,32,0.6)', borderDash:[4,3],
+          borderWidth:1.5, pointRadius:0, fill:false, order:1 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{color:'#7D8590',font:{size:10},maxRotation:45,autoSkip:true,maxTicksLimit:15}, grid:{color:'rgba(255,255,255,0.04)'} },
+        y:{ ticks:{color:'#7D8590',font:{size:10},callback:v=>v+' tn'}, grid:{color:'rgba(255,255,255,0.04)'} }
+      }
+    }
+  });
+}
+
+function renderEquipos(rows) {
+  if (!rows.length) {
+    document.getElementById('equipos').innerHTML = '<div style="color:var(--muted);font-size:11px;padding:20px 0">Sin datos</div>';
+    return;
+  }
+  const sc = rows.reduce((s,r) => s + g(r,'Disp. Scoop\n(%)'),  0) / rows.length;
+  const du = rows.reduce((s,r) => s + g(r,'Disp. Dumper\n(%)'), 0) / rows.length;
+
+  const eqs = [
+    { n:'Scoop',  p: sc },
+    { n:'Dumper', p: du },
+  ];
+
+  document.getElementById('equipos').innerHTML = eqs.map(e => {
+    const c = e.p >= 85 ? '#3FB68C' : e.p >= 65 ? '#E8A020' : '#E05252';
+    return '<div class="eq-row" style="'+(e.sub?'opacity:0.6':'')+'">' +
+      '<div class="eq-top"><span>'+e.n+'</span><span style="color:var(--muted)">'+e.p.toFixed(0)+'%</span></div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:'+e.p+'%;background:'+c+'"></div></div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderNiveles(rows, mes, anio) {
+  const niveles = ['Nivel 8','Nivel 9','Nivel 10','Nivel 11'];
+  const av = {};
+  niveles.forEach(n => av[n] = 0);
+
+  rows.forEach(r => {
+    const d = pDate(r['Fecha\nMedición']);
+    if (!d || d.getMonth() !== mes || d.getFullYear() !== anio) return;
+    const nv = r['Nivel'];
+    if (nv && av.hasOwnProperty(nv)) av[nv] += +r['Metros\nAvanzados'] || 0;
+  });
+
+  const metas  = niveles.map(n => META.niv[n] || 0);
+  const reales = niveles.map(n => av[n]);
+  const colors = reales.map((v,i) => v >= metas[i] ? '#3FB68C' : v >= metas[i]*0.7 ? '#E8A020' : '#4A9EFF');
+
+  if (chN) chN.destroy();
+  chN = new Chart(document.getElementById('cNiveles'), {
+    type:'bar',
+    data:{
+      labels: niveles.map(n => n.replace('Nivel ','Nv ')),
+      datasets:[
+        { label:'Real', data:reales, backgroundColor:colors, borderRadius:4 },
+        { label:'Meta', data:metas,  backgroundColor:'rgba(255,255,255,0.06)', borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ ticks:{color:'#7D8590',font:{size:11}}, grid:{display:false} },
+        y:{ ticks:{color:'#7D8590',font:{size:10},callback:v=>v+' m'}, grid:{color:'rgba(255,255,255,0.04)'} }
+      }
+    }
+  });
+}
+
+function renderTabla(rows) {
+  const ult = rows.slice(-7).reverse();
+  if (!ult.length) {
+    document.getElementById('tabla').innerHTML = '<div style="color:var(--muted);font-size:11px;padding:20px 0">Sin datos</div>';
+    return;
+  }
+  document.getElementById('tabla').innerHTML =
+    '<table><thead><tr><th>Fecha</th><th>Tn Extr.</th><th>Tiros P/Q</th><th>Disp.</th></tr></thead><tbody>' +
+    ult.map(r => {
+      const tn = g(r,'Tn Extraídas\nMina').toFixed(0);
+      const tp = g(r,'Tiros\nPerforados');
+      const tq = g(r,'Tiros\nQuemados');
+      const sc = g(r,'Disp. Scoop\n(%)');
+      const du = g(r,'Disp. Dumper\n(%)');
+      const dm = Math.min(sc, du);
+      const bc = dm >= 85 ? 'bok' : dm >= 65 ? 'bwarn' : 'bbad';
+      const tc = +tn >= META.tnDia ? 'up' : 'down';
+      return '<tr>' +
+        '<td>'+fDate(r['Fecha'])+'</td>' +
+        '<td class="'+tc+'">'+tn+'</td>' +
+        '<td>'+tp+' / '+tq+'</td>' +
+        '<td><span class="badge '+bc+'">'+dm.toFixed(0)+'%</span></td>' +
+      '</tr>';
+    }).join('') +
+    '</tbody></table>';
+}
+
+function renderPozos(rows) {
+  const el = document.getElementById('pozos-tabla');
+  if (!rows || !rows.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:11px;padding:10px 0">Sin datos de pozos.</div>';
+    return;
+  }
+
+  const pozos = rows.filter(r => {
+    const n = r['N° Pozo\n(Planta)'];
+    return n !== '' && n !== null && n !== undefined && !isNaN(+n);
+  });
+  if (!pozos.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:11px;padding:10px 0">Sin datos de pozos.</div>';
+    return;
+  }
+
+  el.innerHTML = '<table>' +
+    '<thead><tr>' +
+      '<th>N° Pozo</th>' +
+      '<th>Fecha cierre</th>' +
+      '<th>WMT procesadas</th>' +
+      '<th>Tn concentrado</th>' +
+      '<th>Ley cabeza (%Cu)</th>' +
+      '<th>Recuperación (%)</th>' +
+      '<th>RC gravimétrica</th>' +
+      '<th>Estado</th>' +
+    '</tr></thead>' +
+    '<tbody>' +
+    pozos.map(r => {
+      const estado = r['Estado'] || '—';
+      const rec    = r['Recuperación\n(%)'] !== '' ? +r['Recuperación\n(%)'] : null;
+      const rc     = r['RC\nGravimétrica'] !== '' ? +r['RC\nGravimétrica'] : null;
+      const leyC   = r['Ley Cabeza\n(%Cu)'] !== '' ? +r['Ley Cabeza\n(%Cu)'] : null;
+      const bc     = estado === 'Completo' ? 'bok' : estado === 'En proceso' ? 'bwarn' : 'bbad';
+      const recClass = rec ? (rec >= 90 ? 'up' : rec >= 80 ? '' : 'down') : '';
+      return '<tr>' +
+        '<td><strong>' + r['N° Pozo\n(Planta)'] + '</strong></td>' +
+        '<td>' + (r['Fecha\nCierre/Despacho'] || '—') + '</td>' +
+        '<td>' + (+r['WMT Mineral\nProcesadas']||0).toLocaleString('es-CL',{maximumFractionDigits:1}) + '</td>' +
+        '<td>' + (+r['Tn Concentrado\nDespachadas']||0).toLocaleString('es-CL',{maximumFractionDigits:2}) + '</td>' +
+        '<td>' + (leyC !== null ? leyC.toFixed(3) : '—') + '</td>' +
+        '<td class="' + recClass + '">' + (rec !== null ? rec.toFixed(2) + '%' : '—') + '</td>' +
+        '<td>' + (rc !== null ? rc.toFixed(1) + 'x' : '—') + '</td>' +
+        '<td><span class="badge ' + bc + '">' + estado + '</span></td>' +
+      '</tr>';
+    }).join('') +
+    '</tbody></table>';
+}
+
+loadData();
+setInterval(loadData, 5 * 60 * 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendario Turnos — Minera</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #0D1117;
+  --bg2:   #161B22;
+  --bg3:   #1C2333;
+  --border: rgba(255,255,255,0.08);
+  --text:  #E6EDF3;
+  --muted: #7D8590;
+  --fhead: 'Syne', sans-serif;
+  --fmono: 'DM Mono', monospace;
+  --a-color: #E8A020;
+  --b-color: #3FB68C;
+  --c-color: #E05252;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--fmono); font-size: 13px; min-height: 100vh; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 56px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2); position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--fhead); font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.logo-dot { width: 8px; height: 8px; background: var(--a-color); border-radius: 50%; }
+.nav { display: flex; gap: 4px; }
+.nav a {
+  padding: 6px 14px; border-radius: 6px; font-size: 12px;
+  color: var(--muted); text-decoration: none; border: 1px solid transparent;
+  transition: all 0.2s;
+}
+.nav a:hover { color: var(--text); border-color: var(--border); }
+.nav a.active { color: var(--text); border-color: var(--border); background: var(--bg3); }
+
+.main { padding: 28px; max-width: 1200px; margin: 0 auto; }
+
+.page-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.page-title { font-family: var(--fhead); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.page-sub { color: var(--muted); font-size: 11px; margin-top: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+.month-nav { display: flex; align-items: center; gap: 12px; }
+.month-nav button {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); width: 32px; height: 32px; border-radius: 6px;
+  cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.month-nav button:hover { border-color: var(--a-color); color: var(--a-color); }
+.month-label { font-family: var(--fhead); font-size: 15px; font-weight: 600; min-width: 160px; text-align: center; }
+
+.legend {
+  display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-header {
+  text-align: center; font-size: 10px; color: var(--muted);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 8px 0; font-weight: 500;
+}
+.cal-day {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; min-height: 90px; padding: 8px;
+  position: relative; transition: border-color 0.2s;
+}
+.cal-day:hover { border-color: rgba(255,255,255,0.15); }
+.cal-day.empty { background: transparent; border-color: transparent; }
+.cal-day.today { border-color: var(--a-color); }
+.cal-day.weekend .day-num { color: var(--muted); }
+.cal-day.holiday { border-color: rgba(224,82,82,0.4); }
+
+.day-num {
+  font-family: var(--fhead); font-size: 14px; font-weight: 600;
+  margin-bottom: 6px; display: block;
+}
+.day-num.today-num { color: var(--a-color); }
+
+.turnos { display: flex; flex-direction: column; gap: 3px; }
+.turno-pill {
+  font-size: 9px; font-weight: 500; padding: 2px 6px;
+  border-radius: 3px; letter-spacing: 0.05em;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.turno-a    { background: rgba(232,160,32,0.2);  color: #E8A020; }
+.turno-b    { background: rgba(63,182,140,0.2);   color: #3FB68C; }
+.turno-c    { background: rgba(224,82,82,0.2);    color: #E05252; }
+.turno-off  { opacity: 0.35; }
+
+.holiday-label {
+  font-size: 8px; color: rgba(224,82,82,0.8);
+  margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+.dotacion-section { margin-top: 28px; }
+.dotacion-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.dotacion-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 20px;
+  border-top: 2px solid var(--card-color);
+}
+.dotacion-title {
+  font-family: var(--fhead); font-size: 13px; font-weight: 600;
+  margin-bottom: 14px; color: var(--card-color);
+}
+.dotacion-row {
+  display: flex; justify-content: space-between;
+  padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 11px;
+}
+.dotacion-row:last-child { border-bottom: none; }
+.dotacion-rol { color: var(--muted); }
+.dotacion-nom { color: var(--text); text-align: right; }
+
+.section-title {
+  font-family: var(--fhead); font-size: 11px; font-weight: 600;
+  color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 700px) {
+  .dotacion-grid { grid-template-columns: 1fr; }
+  .cal-day { min-height: 60px; }
+  .turno-pill span.pill-name { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="logo-dot"></div>MINERA DASHBOARD</div>
+  <div class="nav">
+    <a href="/">Dashboard</a>
+    <a href="/index.html">Dashboard</a>
+    <a href="/turnos.html" class="active">Turnos</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Calendario de Turnos</div>
+      <div class="page-sub" id="page-sub">Mina San Pedro / Cachiyuyo</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <div class="month-label" id="month-label">—</div>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#E8A020"></div>Turno A — en faena</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(232,160,32,0.2);border:1px solid rgba(232,160,32,0.4)"></div>Turno A — descanso</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3FB68C"></div>Turno B — en faena</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(63,182,140,0.2);border:1px solid rgba(63,182,140,0.4)"></div>Turno B — descanso</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#E05252"></div>Turno C — otra faena</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#555;border:1px solid #666"></div>Feriado / Paro</div>
+  </div>
+
+  <div class="calendar" id="calendar"></div>
+
+  <div class="dotacion-section">
+    <div class="section-title">Dotación por turno</div>
+    <div class="dotacion-grid">
+      <div class="dotacion-card" style="--card-color:#E8A020">
+        <div class="dotacion-title">Turno A — 10x5</div>
+        <div id="dot-a"></div>
+      </div>
+      <div class="dotacion-card" style="--card-color:#3FB68C">
+        <div class="dotacion-title">Turno B — 10x5</div>
+        <div id="dot-b"></div>
+      </div>
+      <div class="dotacion-card" style="--card-color:#E05252">
+        <div class="dotacion-title">Turno C — Cachiyuyo 10x5</div>
+        <div id="dot-c"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="dotacion-card" style="--card-color:#7D8590; max-width:400px;">
+        <div class="dotacion-title" style="color:var(--muted)">Personal fijo — Lunes a Viernes</div>
+        <div id="dot-fijo"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIGURACIÓN DE TURNOS ──────────────────────────────────
+// Punto de referencia: Turno A subió el 14/03/2026
+// Ciclo: 10 días arriba, 5 días abajo
+const CICLO_ARRIBA = 10;
+const CICLO_ABAJO  = 5;
+const CICLO_TOTAL  = CICLO_ARRIBA + CICLO_ABAJO; // 15
+
+// Fecha de referencia: día 0 del ciclo de Turno A (primer día arriba)
+const REF_A = new Date(2026, 2, 14); // 14 marzo 2026
+
+// Turno B/C: bajó el 15/03, sube el 21/03 → desfase de 6 días de descanso desde ref
+// El 15/03 era día 1 de descanso de B → el último día arriba de B fue 14/03
+// B sube 21/03 → 6 días de descanso (15,16,17,18,19,20) → sube 21/03
+// Ref B: último ciclo arriba terminó el 14/03, descanso 15-20, sube 21/03
+const REF_B = new Date(2026, 2, 5); // B subió el 5/03 (10 días antes del 14, ajustado)
+
+// Feriados / paros (formato: 'YYYY-M-D')
+const FERIADOS = {
+  // 18 septiembre — semana de fiestas patrias (18-20 sep)
+  '2026-9-18': 'Fiestas Patrias',
+  '2026-9-19': 'Fiestas Patrias',
+  '2026-9-20': 'Fiestas Patrias',
+  // Año nuevo
+  '2027-1-1': 'Año Nuevo',
+  '2026-12-31': 'Año Nuevo',
+};
+
+// Dotación
+const DOTACION = {
+  a: [
+    { rol: 'Op. Scoop',          nombre: 'Emiliano Monroy' },
+    { rol: 'Op. Dumper',         nombre: 'Juan E. Ribera' },
+    { rol: 'Perforista #1',      nombre: 'Hector Godoy' },
+    { rol: 'Ayudante #1',        nombre: 'Luis Rojas' },
+    { rol: 'Perforista #2',      nombre: 'Carlos Araya M.' },
+    { rol: 'Ayudante #2',        nombre: 'Sergio Castillo' },
+    { rol: 'Servicios Agua',     nombre: 'Guillermo Monroy' },
+    { rol: 'Campamento',         nombre: 'Juan Flores' },
+    { rol: 'Mecánico',           nombre: 'Juan Caceres' },
+  ],
+  b: [
+    { rol: 'Op. Scoop',          nombre: 'Ivan Rojas' },
+    { rol: 'Op. Dumper',         nombre: 'Luis Pasten' },
+    { rol: 'Perforista #1',      nombre: 'Gabriel Gonzalez' },
+    { rol: 'Ayudante #1',        nombre: 'Matias Rojas' },
+    { rol: 'Perforista #2',      nombre: 'Urbano Rojas' },
+    { rol: 'Ayudante #2',        nombre: 'Edgardo Marin' },
+    { rol: 'Servicios Agua',     nombre: 'Luis Muñoz' },
+    { rol: 'Campamento',         nombre: 'Jose M. Leon' },
+    { rol: 'Mecánico',           nombre: 'Juan Legua' },
+    { rol: 'Op. Excavadora',     nombre: 'Javier Zumaran' },
+  ],
+  c: [
+    { rol: 'Op. Scoop',          nombre: 'Carlos Godoy' },
+    { rol: 'Perforista #1',      nombre: 'Leonel Godoy' },
+    { rol: 'Ayudante #1',        nombre: 'Alexander Godoy' },
+  ],
+  fijo: [
+    { rol: 'Administrador',      nombre: 'Marcelo Vera' },
+    { rol: 'Topógrafo',          nombre: 'Luis Briceño' },
+    { rol: 'Alarife',            nombre: 'Benjamín Monroy' },
+  ],
+};
+
+// ─── LÓGICA DE TURNOS ─────────────────────────────────────────
+function diasDesdeRef(fecha, ref) {
+  const ms = fecha - ref;
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}
+
+function estadoTurno(fecha, ref) {
+  let dias = diasDesdeRef(fecha, ref) % CICLO_TOTAL;
+  if (dias < 0) dias += CICLO_TOTAL;
+  return dias < CICLO_ARRIBA ? 'arriba' : 'abajo';
+}
+
+function esFeriado(fecha) {
+  const key = fecha.getFullYear() + '-' + (fecha.getMonth()+1) + '-' + fecha.getDate();
+  return FERIADOS[key] || null;
+}
+
+// ─── RENDER CALENDARIO ────────────────────────────────────────
+let viewDate = new Date();
+
+function renderCalendar() {
+  const year  = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const hoy   = new Date();
+
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                 'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('month-label').textContent = meses[month] + ' ' + year;
+
+  const dias = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const cal  = document.getElementById('calendar');
+  cal.innerHTML = dias.map(d => `<div class="cal-header">${d}</div>`).join('');
+
+  const primerDia = new Date(year, month, 1);
+  // En JS domingo=0, ajustamos a lunes=0
+  let inicio = primerDia.getDay() - 1;
+  if (inicio < 0) inicio = 6;
+
+  // Celdas vacías al inicio
+  for (let i = 0; i < inicio; i++) {
+    cal.innerHTML += '<div class="cal-day empty"></div>';
+  }
+
+  const diasEnMes = new Date(year, month + 1, 0).getDate();
+
+  for (let d = 1; d <= diasEnMes; d++) {
+    const fecha    = new Date(year, month, d);
+    const esDom    = fecha.getDay() === 0;
+    const esSab    = fecha.getDay() === 6;
+    const esHoy    = fecha.toDateString() === hoy.toDateString();
+    const feriado  = esFeriado(fecha);
+
+    const stA = estadoTurno(fecha, REF_A);
+    const stB = estadoTurno(fecha, REF_B);
+    // C mismo ciclo que B
+    const stC = stB;
+
+    let clases = 'cal-day';
+    if (esSab || esDom) clases += ' weekend';
+    if (esHoy) clases += ' today';
+    if (feriado) clases += ' holiday';
+
+    const numClase = esHoy ? 'day-num today-num' : 'day-num';
+
+    let turnos = '';
+
+    if (feriado) {
+      turnos = `<div class="holiday-label">${feriado}</div>`;
+    } else {
+      if (stA === 'arriba') {
+        turnos += `<div class="turno-pill turno-a"><span>A</span><span class="pill-name">En faena</span></div>`;
+      } else {
+        turnos += `<div class="turno-pill turno-a turno-off"><span>A</span><span class="pill-name">Descanso</span></div>`;
+      }
+      if (stB === 'arriba') {
+        turnos += `<div class="turno-pill turno-b"><span>B</span><span class="pill-name">En faena</span></div>`;
+      } else {
+        turnos += `<div class="turno-pill turno-b turno-off"><span>B</span><span class="pill-name">Descanso</span></div>`;
+      }
+      if (stC === 'arriba') {
+        turnos += `<div class="turno-pill turno-c"><span>C</span><span class="pill-name">Cachiyuyo</span></div>`;
+      } else {
+        turnos += `<div class="turno-pill turno-c turno-off"><span>C</span><span class="pill-name">Descanso</span></div>`;
+      }
+    }
+
+    cal.innerHTML += `
+      <div class="${clases}">
+        <span class="${numClase}">${d}</span>
+        <div class="turnos">${turnos}</div>
+      </div>`;
+  }
+
+  renderDotacion();
+}
+
+function renderDotacion() {
+  ['a','b','c','fijo'].forEach(t => {
+    document.getElementById('dot-'+t).innerHTML =
+      DOTACION[t].map(p =>
+        `<div class="dotacion-row">
+          <span class="dotacion-rol">${p.rol}</span>
+          <span class="dotacion-nom">${p.nombre}</span>
+        </div>`
+      ).join('');
+  });
+}
+
+function changeMonth(delta) {
+  viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+  renderCalendar();
+}
+
+renderCalendar();
+</script>
+</body>
+</html>
